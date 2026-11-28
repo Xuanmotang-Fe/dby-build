@@ -45,7 +45,7 @@ kit = "dby_w09"                # 本仓 package/ 在构建树里出现为 kits/d
 # 从组件里引用（os/patches/xnu/series 第 6-7 行），选中与不选中决定它们 apply 还是跳过；设备仓
 # 不再保存补丁副本，也不再有一条 device:...series-usb。
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "GopFramebuffer", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState", "VerifiedRoot", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "ShengHidInput", "ShengNovatekTouch", "QcomGeniSpi", "QcomXnuUsbDebug",
+include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "GopFramebuffer", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState", "VerifiedRoot", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "ShengHidInput", "ShengNovatekTouch", "QcomGeniSpi",
            # the five the board package used to carry: board-independent code that now comes from its own
            # component repository (the package keeps copies only where a host harness compiles them)
            "QcomGeniI2c", "ShengGpr", "ShengAudioReach", "ShengCs35l43", "ShengPlatformPower"]
@@ -251,7 +251,6 @@ archives = [
   # scripts/build.py，读 bootstrap pass 留下的 pe_kprintf.o.json，写 {tree}/.cache/qcom-usb-debug，
   # 由 build-xnu-4k-baseline.sh:769 以 -Wl,-force_load 链进去。位置就是原来设备层脚本位的位置：
   # 整个 archives 段在内核第一次（bootstrap）pass 之后运行。
-  "component:QcomXnuUsbDebug",
 ]
 
 # ---------------------------------------------------------------------------
@@ -438,7 +437,7 @@ kernel_args = [
   # The CDC-ACM kernel console over this board's DWC3 (QcomXnuUsbDebug, the same channel the
   # hardware-verified alioth board uses; docs/devices/alioth.md records it as the SM8250 debug
   # route). It tees printf, kprintf, IOLog and the panic drain onto a USB serial port that
-  # enumerates as 1209:316d "QcomXnuUsbDebug", so the touch rows and stage counters arrive as
+  # enumerates as 1209:316d so the touch rows and stage counters arrive as
   # text on the host instead of as a photograph of the diagnostic page.
   # REMOVED 2026-11-01. This was the only USB-related difference between the current payload and
   # f2-payload-461538fa (the format-2 payload that never hung when the cable was pulled), and the
@@ -730,7 +729,6 @@ kernel_args = [
   # 不用 SM8550 AudioProbe.cpp 读的 sheng-audio：那是另一台机器的硅，本板不编译它（上面 216-219 行的
   # 命名规范同一规则）。字节预算：加这条前实测 48 个参数拼接 984 字节，加完 996/1000（payload.py:35）。
   "dby-audio=2",
-  "qcom-usb-debug=1",
   # Metal path switch (official boot-arguments: sheng-gpu-metal=1 enables it). The accelerator archive
   # IS in the image and in use: the kernel carries AGXAccelerator / NativeAdrenoMetal / MetalPluginName,
   # and a boot that reaches the desktop shows five [metal askers], five [gpu clients], 1063 [gpu ibs]
