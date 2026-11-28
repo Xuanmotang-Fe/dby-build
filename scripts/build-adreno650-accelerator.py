@@ -119,7 +119,12 @@ def main():
             i += 1
         elif v in ('-MF', '-MJ'):
             i += 1
-        elif not v.startswith('-W') and v not in ('-MD', '-MP', '-Xclang'):
+        elif v == '-Xclang' and i + 1 < len(record['arguments']):
+            # Keep the pair: -clang-vendor-feature=... and -fno-odr-hash-protocols are cc1 flags,
+            # and the driver rejects them bare ("did you mean '-Xclang ...'?").
+            cmd += ['-Xclang', record['arguments'][i + 1]]
+            i += 1
+        elif not v.startswith('-W') and v not in ('-MD', '-MP'):
             cmd.append(v)
         i += 1
     cmd += ['-Wno-unused-parameter', '-Wno-unnecessary-virtual-specifier', '-Wno-c99-designator',
