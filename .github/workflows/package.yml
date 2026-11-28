@@ -70,6 +70,23 @@ jobs:
           git clone --branch dby-w09 https://github.com/bangbang0822/UniXNU-core-dby-w09.git UniXNU
           git -C UniXNU checkout --detach 7b5551f27d0eb576b4b6cb38b63c76c7d1361c77
           git -C UniXNU submodule update --init --recursive
+      # The Data seed builder makes a 32 MiB APFS image and grows it afterwards. On the
+      # macos-26 image that image comes back without an initialised container, so the seed
+      # step stops with "No APFS container found on the attached seed". Start from 1 GiB.
+      - name: Data seed image size
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('UniXNU/scripts/make-data-seed.py')
+          text = p.read_text()
+          old = "subprocess.run(['hdiutil', 'create', '-size', '32m', '-layout', 'NONE', '-fs', 'APFS',"
+          new = "subprocess.run(['hdiutil', 'create', '-size', '1g', '-layout', 'NONE', '-fs', 'APFS',"
+          if old in text:
+              p.write_text(text.replace(old, new, 1))
+              print('make-data-seed: 32m -> 1g')
+          else:
+              print('make-data-seed: pattern not found, left unchanged')
+          PY
       - uses: actions/checkout@v4
         with:
           repository: WQSQW/uefi-dby_w09
