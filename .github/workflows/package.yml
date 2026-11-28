@@ -88,7 +88,8 @@ jobs:
           text = text.replace(old, "        shutil.copyfile(base, candidate)", 1)
           p.write_text(text)
           print('make-data-seed: final-size image, grow step skipped')
-          PY      - uses: actions/checkout@v4
+          PY
+      - uses: actions/checkout@v4
         with:
           repository: WQSQW/uefi-dby_w09
           path: uefi-dby_w09
