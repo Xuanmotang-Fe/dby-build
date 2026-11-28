@@ -260,6 +260,17 @@ jobs:
       # payload built elsewhere can take them with --gpu-addon and --owner-trust-cache. They must
       # come from the same run: the trust module carries the plugin's hash, and pairing one run's
       # addon with another run's trust bundle is what AMFI refuses.
+      # The failure report prints the last fifty lines of each log, which is enough to name the
+      # step but not the first error line. Keep the whole directory for a failed run.
+      - name: build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ inputs.os }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            UniXNU/out/dby-w09/*/*/logs/*.log
       - name: gpu addon
         if: always()
         uses: actions/upload-artifact@v4
