@@ -70,24 +70,25 @@ jobs:
           git clone --branch dby-w09 https://github.com/bangbang0822/UniXNU-core-dby-w09.git UniXNU
           git -C UniXNU checkout --detach 7b5551f27d0eb576b4b6cb38b63c76c7d1361c77
           git -C UniXNU submodule update --init --recursive
-      # The Data seed builder makes a 32 MiB APFS image and grows it afterwards. On the
-      # macos-26 image that image comes back without an initialised container, so the seed
-      # step stops with "No APFS container found on the attached seed". Start from 1 GiB.
+      # make-data-seed.py builds a 32 MiB APFS image, copies the IPSW Data into it and then
+      # grows the packed seed to [payload] data_gib. On the macos-26 image that grow step
+      # cannot find the APFS container of the packed seed ("No APFS container found on the
+      # attached seed"), while a fresh image of the final size does carry one. So the image
+      # is created at its final size and the grow step is skipped.
       - name: Data seed image size
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('UniXNU/scripts/make-data-seed.py')
           text = p.read_text()
-          old = "subprocess.run(['hdiutil', 'create', '-size', '32m', '-layout', 'NONE', '-fs', 'APFS',"
-          new = "subprocess.run(['hdiutil', 'create', '-size', '1g', '-layout', 'NONE', '-fs', 'APFS',"
-          if old in text:
-              p.write_text(text.replace(old, new, 1))
-              print('make-data-seed: 32m -> 1g')
-          else:
-              print('make-data-seed: pattern not found, left unchanged')
-          PY
-      - uses: actions/checkout@v4
+          assert "'-size', '32m'" in text, 'seed size literal not found'
+          text = text.replace("'-size', '32m'", "'-size', f'{args.gib}g'", 1)
+          old = "        subprocess.run([sys.executable, ROOT / 'scripts/seed-data-grow.py', '--gib', str(args.gib), base, candidate], check=True)"
+          assert old in text, 'grow call not found'
+          text = text.replace(old, "        shutil.copyfile(base, candidate)", 1)
+          p.write_text(text)
+          print('make-data-seed: final-size image, grow step skipped')
+          PY      - uses: actions/checkout@v4
         with:
           repository: WQSQW/uefi-dby_w09
           path: uefi-dby_w09
