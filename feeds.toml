@@ -1,0 +1,68 @@
+# 本板的源钉选（会写进 unixnu.lock，发布前逐条复核 URL 与 commit）。
+#
+# Apple 参考源（xnu、libplatform、libdispatch、AvailabilityVersions、edk2、libpthread、
+# corecrypto-2023、IOStorageFamily）由基础仓 feeds.toml 钉住，这里不重复。
+# 机器相关路径永不写进本文件：拷 local.toml.example 到被忽略的 local.toml，
+# 或在命令行用 --local-module。见 https://unixnu.com/porting/device-repository。
+
+# SM8250 / kona 共享硬件描述：dts/sm8250.dtsi、configs/sm8250.config、patches/xnu/series。
+# [board] soc_source = "sm8250" 指的就是这条。
+# a6e7e36 是官方同 SoC 板 alioth 钉的那一条，比原来的 6bb9b02 多两样本板要用、
+# 且只能由 SoC 层拥有的东西：patches/xnu/series 里的 native-smp-secondary +
+# native-smp-type-clusters（多核与 E/P 大小核的内核侧），和 kits/Sm8250Platform 的
+# A650 GMU 源码与 sm8250.dtsi 里 status = "disabled" 的 gpu/gmu/gpu_smmu 节点。
+# 换 pin 前这两份补丁是本板 device series 用 arch: 代管的（见 patches/xnu/series）。
+[[source]]
+name = "sm8250"
+kind = "soc"
+git = "https://github.com/FFT-infra/UniXNU-sm8250-common"
+commit = "a6e7e36caab58f5b9a5625dbdb8da2bf290fa5cc"
+
+# 官方目录里的 ShengUfs 是 SM8550 范围的（hardware = ["SM8550 UFS controller"]、
+# board_dependencies 里写死 SM8550 clocks/SMMU），本板要的是同一驱动里带
+# SM8250 stream（0x0e0 / 0x4e0）与 qcom,sm8250-ufshc 匹配的这支。
+# 目录 ID 保持不变，只把源换掉——这也是 alioth（同为 SM8250）的做法。
+[[source]]
+name = "ShengUfs"
+kind = "driver"
+git = "https://github.com/Xuanmotang-Fe/dby-nativeufs"
+commit = "775f5909da4d093f3b527fe3538d02f3534aa674"
+
+# ArmCpu：基础目录钉的 UniXNU/ArmCpu@9066b53 把每个核都登记成启动簇的类型
+# （ArmCpu.cpp:402/452 两处都是 info.cluster_type = ml_get_boot_cluster_type()），
+# 也从不调 ml_cpu_init_completed()——本树里唯一的调用点在 AppleARMSMP.cpp:236，而本板的
+# 次核是 ArmCpu 自己拉起来的，走不到那条路。后果是：dts 里写的 unixnu,cluster-type 到不了
+# processor 注册，Edge 调度器也不会建立簇间 edge（不建就没有跨簇迁移和窃取），所以
+# native-smp-type-clusters.patch 单独落地并不能解决「非常卡」。
+# xVanTuring/ArmCpu@a9c4585 这支持有：clusterType() 读 topology->cpus[cpu].cluster_type、
+# 全部核注册完后调 ml_cpu_init_completed()，并把 SPI IPI 的 INTID 基址改为按 GICD_TYPER 推
+# （固定 1008 只是 sheng 的写法）。官方同 SoC 板 alioth 的 feeds.toml 正是这么钉的，
+# 它的 cpu 记录给出真机证据：每进程 c0..c7 都有计数、P 簇承担数倍于 E 簇的负载。
+# 换源前已核对：本板 package/kits/scripts 引用的 19 个 armcpu_* 符号在这支里全部存在。
+[[source]]
+name = "ArmCpu"
+kind = "driver"
+git = "https://github.com/xVanTuring/ArmCpu"
+commit = "a9c4585dbb1b75b8594dd0ae54962cc59969d98f"
+
+# A650 GMU 的电源/时钟模型曾经在这里单独钉成 kind = "kit" 的 Sm8250Platform 源，但那条源只有配合
+# 作者本机 core 里的目录补丁才能被选中：components.toml 只从 core 软链，上游从来没有这条 id，干净 core 会
+# 报 “unknown component: Sm8250Platform”。2026-11-13 起这些源码归板级所有，在 package/Sm8250Platform/，
+# 由 [kernel] archives 的脚本位编译，所以这里不再需要这条源。
+
+# QcomXnuUsbDebug：本仓选中了这个目录组件，源钉在这里而不是只靠 catalogue 的 revision ——
+#   同一条记录在 core 的 components.toml（id/revision/path/recipe），这里只重复它的出处，
+#   所以 fetch 与 status 报的是本仓钉的 62b2888，换了源要两边一起改。
+# 为什么这条源是必要的：OS profile 的补丁序列按 component: 引用它 ——
+#   profiles/os/ipados-17.7.11-21H461/patches/xnu/series:23-24
+#   component:QcomXnuUsbDebug/patches/darwin23/000{1,2}-qcom-usb-debug-*.patch
+# 而 profiles.py:resolve_path 取的是模块检出路径，模块只有被 [components] include 选中才会被
+# 物化。2026-11-14 之前 core 的目录里没有这个 id，plan() 停在 "component source unavailable:
+# QcomXnuUsbDebug"；同一天 core 补上了条目（本板钉的 core 分支，见 porting.toml 的 limits），
+# 这条源与那条记录指向同一个提交。仓库内容是本仓原 package/QcomXnuUsbDebug/ 的独立发布形态
+# （组织下同名仓，由 subtree 拆出），所以下载得到的内容有出处可查。
+[[source]]
+name = "QcomXnuUsbDebug"
+kind = "driver"
+git = "https://github.com/Xuanmotang-Fe/dby-qud"
+commit = "379a5fe2affa48baafdfe729d330fe5775e0f50b"
