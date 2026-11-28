@@ -45,7 +45,7 @@ kit = "dby_w09"                # 本仓 package/ 在构建树里出现为 kits/d
 # 从组件里引用（os/patches/xnu/series 第 6-7 行），选中与不选中决定它们 apply 还是跳过；设备仓
 # 不再保存补丁副本，也不再有一条 device:...series-usb。
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "GopFramebuffer", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState", "VerifiedRoot", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "ShengHidInput", "ShengNovatekTouch", "QcomGeniSpi",
+include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "GopFramebuffer", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState", "VerifiedRoot", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "ShengNovatekTouch", "QcomGeniSpi",
            # the five the board package used to carry: board-independent code that now comes from its own
            # component repository (the package keeps copies only where a host harness compiles them)
            "QcomGeniI2c", "ShengGpr", "ShengAudioReach", "ShengCs35l43", "ShengPlatformPower"]
@@ -194,7 +194,6 @@ archives = [
   "build-gpu-smmu-probe.py", "build-gpu-power-probe.py",
   "build-link-stubs.py",
   "build-libpthread-kernel.py",
-  "component:ShengHidInput",
   "component:AppleKeyStoreState",
   # legacy 显示后端：NativeLegacyDisplay + NativeGOPPresenter + 板级 probe。
   # 必须在驱动配方之后，因为它读它们的编译记录。
@@ -246,7 +245,6 @@ archives = [
   # 回退 = 删掉这一行 + defconfig 里那一个 -force_load 词。
   "build-dby-pcie.py",
   # 本机 core 没有 -linux 变体，沿用官方的 build-gop-legacy-display.py
-  "build-gop-legacy-display.py",
   # CDC-ACM 控制台归档：目录组件位（components.toml 的 QcomXnuUsbDebug spec）调模块自己的
   # scripts/build.py，读 bootstrap pass 留下的 pe_kprintf.o.json，写 {tree}/.cache/qcom-usb-debug，
   # 由 build-xnu-4k-baseline.sh:769 以 -Wl,-force_load 链进去。位置就是原来设备层脚本位的位置：
