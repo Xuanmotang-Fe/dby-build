@@ -8,23 +8,26 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - name: what hdiutil makes on this image
+      - name: UDTO with -fs APFS, exactly as make-data-seed.py does
         run: |
           set -x
           cd "$RUNNER_TEMP"
           sw_vers; uname -m
-          hdiutil create -size 1g -layout NONE -fs APFS -volname Data -type UDTO u.dmg; echo "UDTO rc=$?"
-          hdiutil imageinfo u.dmg | head -30
-      - name: attach the UDTO image and list containers
+          hdiutil create -size 1g -layout NONE -fs APFS -volname Data -type UDTO seed.cdr; echo "rc=$?"
+          ls -l seed.cdr*
+          hdiutil imageinfo seed.cdr | head -40
+      - name: what filesystem did it get
         run: |
           set -x
           cd "$RUNNER_TEMP"
           mkdir -p m
-          hdiutil attach -nobrowse -owners off -mountpoint m u.dmg; echo "attach rc=$?"
-          diskutil apfs list
+          hdiutil attach -nobrowse -owners off -mountpoint m seed.cdr; echo "attach rc=$?"
           diskutil list
+          mount | grep -i "$RUNNER_TEMP/m" || true
+          diskutil info m || true
+          diskutil apfs list || true
           hdiutil detach m || true
-      - name: build the container explicitly
+      - name: explicit APFS container on a sparse image
         run: |
           set -x
           cd "$RUNNER_TEMP"
@@ -32,8 +35,8 @@ jobs:
           mkdir -p m2
           hdiutil attach -nobrowse -owners off -mountpoint m2 raw.sparseimage; echo "attach rc=$?"
           diskutil list
-          DEV=$(diskutil list | awk '/^\\/dev\\/disk[0-9]+ .*raw.sparseimage/ {print $1}')
+          DEV=$(diskutil list | grep -B2 'raw.sparseimage' | grep '^/dev/disk' | awk '{print $1}' | tail -1)
           echo "dev=$DEV"
           diskutil apfs create "$DEV" Data; echo "apfs create rc=$?"
-          diskutil apfs list | head -30
+          diskutil apfs list | head -40
           hdiutil detach m2 || true
