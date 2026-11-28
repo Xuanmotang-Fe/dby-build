@@ -1,0 +1,39 @@
+name: seed probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: what hdiutil makes on this image
+        run: |
+          set -x
+          cd "$RUNNER_TEMP"
+          sw_vers; uname -m
+          hdiutil create -size 1g -layout NONE -fs APFS -volname Data -type UDTO u.dmg; echo "UDTO rc=$?"
+          hdiutil imageinfo u.dmg | head -30
+      - name: attach the UDTO image and list containers
+        run: |
+          set -x
+          cd "$RUNNER_TEMP"
+          mkdir -p m
+          hdiutil attach -nobrowse -owners off -mountpoint m u.dmg; echo "attach rc=$?"
+          diskutil apfs list
+          diskutil list
+          hdiutil detach m || true
+      - name: build the container explicitly
+        run: |
+          set -x
+          cd "$RUNNER_TEMP"
+          hdiutil create -size 1g -layout NONE -type SPARSE -fs none raw.sparseimage; echo "create rc=$?"
+          mkdir -p m2
+          hdiutil attach -nobrowse -owners off -mountpoint m2 raw.sparseimage; echo "attach rc=$?"
+          diskutil list
+          DEV=$(diskutil list | awk '/^\\/dev\\/disk[0-9]+ .*raw.sparseimage/ {print $1}')
+          echo "dev=$DEV"
+          diskutil apfs create "$DEV" Data; echo "apfs create rc=$?"
+          diskutil apfs list | head -30
+          hdiutil detach m2 || true
