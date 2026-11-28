@@ -262,6 +262,19 @@ jobs:
       # addon with another run's trust bundle is what AMFI refuses.
       # The failure report prints the last fifty lines of each log, which is enough to name the
       # step but not the first error line. Keep the whole directory for a failed run.
+      # The prelinked kernel this pass produces is the reference candidate that ShengHidInput and
+      # the legacy display archive need; a fresh runner never has one, so the first pass keeps it
+      # and the next dispatch feeds it back.
+      - name: prelink candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prelink-candidate-${{ inputs.os }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            UniXNU/out/dby-w09/*/*/tree/build/xnu-prelink/*.macho
+            UniXNU/out/dby-w09/*/*/tree/build/xnu-prelink/*.json
       - name: build logs
         if: failure()
         uses: actions/upload-artifact@v4
