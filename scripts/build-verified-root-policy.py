@@ -306,8 +306,11 @@ def read_file(image, sink):
 def read_udif(image, sink):
     """The raw disk hdiutil exposes as /dev/rdiskN, streamed: what udif.py gives on other hosts."""
     size = raw_size(image)
-    if size % BLOCK:
-        raise SystemExit(f'{image}: raw disk of {size} bytes is not a whole number of 4 KiB blocks')
+    # The window is a whole number of 512-byte sectors, not of 4 KiB blocks: the OS window ends with
+    # a 1,536-byte tail (1,483,785 blocks for 6,077,580,800 bytes), and the manifest's last block is
+    # that short one. The stream scan below only needs sector alignment.
+    if size % 512:
+        raise SystemExit(f'{image}: raw disk of {size} bytes is not a whole number of 512-byte sectors')
     device = attach(image)
     try:
         raw = device.replace('/dev/disk', '/dev/rdisk')
