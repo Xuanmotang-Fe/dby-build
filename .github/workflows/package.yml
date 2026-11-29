@@ -248,9 +248,14 @@ jobs:
           name: images-${{ inputs.os }}
           retention-days: 1
           if-no-files-found: error
+          # payload.json is the payload step's own record of the image (kernel_sha256,
+          # payload_kernel_sha256, adt_sha256, payload_sha256, the command line). It is written next
+          # to payload.img, so it belongs with it: the payload's identity is then readable from one
+          # artifact instead of being reconstructed from the ESP inside the image.
           path: |
             UniXNU/out/dby-w09/*/*/boot/boot.img
             UniXNU/out/dby-w09/*/*/payload/payload.img
+            UniXNU/out/dby-w09/*/*/payload/payload.json
             UniXNU/out/dby-w09/*/*/kernel/kernel.macho
             UniXNU/out/dby-w09/*/*/package.manifest.json
       # The GPU addon is the one image input a Linux host cannot make: Turnip and the Metal
