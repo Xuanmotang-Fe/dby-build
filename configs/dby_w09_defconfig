@@ -102,7 +102,7 @@ CONFIG_XNU_BOOT_PROGRESS=y
 # 每个 tee 出去的 printf/kprintf/IOLog 都在轮询一个不应答的控制器。当时的实测是 GCTL 交回来就是
 # HOST 模式（0x00101005，PRTCAPDIR=2 是 DEVICE），模块的门因此报 CORE_NOT_DEVICE。本轮改的是
 # 「接线」：接线之后这道门会不会被 dwc3_init() 的角色接管越过，是同一次刷写要回答的问题。
-CONFIG_XNU_QCOM_USB_DEBUG=y
+# CONFIG_XNU_QCOM_USB_DEBUG is not set
 # 前置依赖已经补齐（VERIFIED_ROOT_PROBE + OWNER_ROOT_AUDIT + NATIVE_VIRTIO_BLOCK +
 # SOURCE_CORECRYPTO14 全为 1，build-xnu-4k-baseline.sh:88-92 的门现在能过）。
 # 这里仍关着只剩一个理由：BOOT_PROGRESS 走全局 EXTRA_CFLAGS（脚本 line 844），
@@ -168,7 +168,7 @@ CONFIG_XNU_OWNER_DATA_VOLUME_UUID="2138CDAC-F86A-4DED-9EF1-09F27363DB2A"
 # 真发布出系统显示（DISPLAY stage 离开 0），backboardd 才有可打开的显示服务。归档由
 # scripts/build-gop-legacy-display.py 产出，offline-component-load-probes.patch 会调它的两个入口，
 # 所以这个开关和 archives 里的那一行必须同时开。
-CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y
+# CONFIG_XNU_NATIVE_LEGACY_DISPLAY is not set
 # GPU（Adreno 650）**暂不启用**（2026-11-03 03:08 回退）。2026-11-05 复查推翻了当时的
 # "编译器级阻塞"结论：:95 的 clang-24 断言是**错误恢复**，不是编译器缺陷。类里两个类型
 # 缺失（NativeAdrenoGmuConfig.h:6 的 ShengGmu.h、NativeAdrenoSmmuMemory.h:16 的
