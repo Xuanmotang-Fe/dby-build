@@ -244,6 +244,19 @@ archives = [
   # 里，只写 defconfig 的归档路径不够。
   # 回退 = 删掉这一行 + defconfig 里那一个 -force_load 词。
   "build-dby-pcie.py",
+  # 双卷（OS + SystemOS）verified-root policy bundle，喂给 CONFIG_XNU_VERIFIED_ROOT_ARCHIVE。
+  # 官方配方是 build-verified-root-probe.py --component os --include-systemos（逐字留在上面），
+  # 它读的输入是 build/verified-root-{os,systemos}/ 下那三个文件，而干净树里没有任何配方产它们
+  # —— 那正是这行存在的原因：先在构建树内用公开的 kits/VerifiedRoot 工具从 IPSW 的两个原始卷
+  # 现签一份 policy，再原样调官方脚本。输入就是 [userdata] 的那两个卷：OS 6,077,580,800 字节
+  # sha256 e5634d04…（IPSW 的 OS 成员是 UDIF，要摊成裸盘）、SystemOS 3,303,014,400 字节
+  # sha256 b4908cde…（Cryptex1,SystemOS 成员本身就是裸盘）；这两个钉值来自
+  # build-verified-root-probe.py:31-33，对不上它自己会拒。
+  # 卷 UUID 不写死在这个文件里：脚本从镜像的 APFS 卷超级块读，再与 [payload.adt]
+  # root_match_volume_uuid（OS）和内核编译期的 XNU_OWNER_CACHE_VOLUME_UUID（SystemOS，
+  # patches/xnu/offline-owner-systemos-mount.patch 的默认值）对拍，不一致就停下并同时报出两个值。
+  # 它会删掉自己摊出来的裸盘副本（--keep-volumes 可留），只留 73 MiB 的 bundle 给内核链接。
+  "build-verified-root-policy.py",
   # 本机 core 没有 -linux 变体，沿用官方的 build-gop-legacy-display.py
   # CDC-ACM 控制台归档：目录组件位（components.toml 的 QcomXnuUsbDebug spec）调模块自己的
   # scripts/build.py，读 bootstrap pass 留下的 pe_kprintf.o.json，写 {tree}/.cache/qcom-usb-debug，
