@@ -318,9 +318,14 @@ def read_udif(image, sink):
         with open(raw, 'rb', buffering=0) as stream:
             while done < size:
                 wanted = min(CHUNK, size - done)
-                data = stream.read(wanted)
-                if len(data) != wanted:
-                    raise SystemExit(f'{raw}: short read at {done} of {size} bytes')
+                data = b''
+                # A raw device may answer a read with fewer bytes than asked for; the window's
+                # digest is only right when every byte of it arrives.
+                while len(data) < wanted:
+                    piece = stream.read(wanted - len(data))
+                    if not piece:
+                        raise SystemExit(f'{raw}: end of device at {done} of {size} bytes')
+                    data += piece
                 sink.feed(data)
                 done += len(data)
     finally:
